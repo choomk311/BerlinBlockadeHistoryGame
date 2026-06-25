@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shall We Escape to the West?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --east-bg: #1a1a2e;
+    --east-accent: #7f77dd;
+    --west-bg: #0f2417;
+    --west-accent: #4caf82;
+    --wall-col: #8b1a1a;
+    --paper: #f0e9d6;
+    --paper-dark: #d4c9a8;
+    --ink: #1c1a14;
+    --ink-muted: #5a5345;
+    --stamp-red: #b03030;
+    --stamp-blue: #1a4a8a;
+    --danger: #c0392b;
+    --success: #27ae60;
+    --warn: #d4a017;
+    --radius: 4px;
+    --font-display: 'Special Elite', serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-body: 'IBM Plex Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: #0d0d0d;
+    color: var(--paper);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINES ── */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── HEADER BAR ── */
+  .top-bar {
+    background: #111;
+    border-bottom: 1px solid #333;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .top-bar-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: #888;
+    letter-spacing: 1px;
+  }
+  .phase-dots { display: flex; gap: 6px; align-items: center; }
+  .phase-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #333; transition: background .3s;
+  }
+  .phase-dot.done { background: var(--west-accent); }
+  .phase-dot.active { background: var(--warn); }
+
+  /* ── AUDIO CONTROL ── */
+  .audio-btn {
+    background: none; border: 1px solid #444; border-radius: 20px;
+    color: #888; font-family: var(--font-mono); font-size: 11px;
+    padding: 4px 12px; cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .audio-btn:hover { border-color: #888; color: #ccc; }
+  .audio-btn .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #555; transition: background .3s;
+  }
+  .audio-btn.playing .dot { background: var(--west-accent); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── MAIN CONTENT ── */
+  .content { flex: 1; padding: 0 20px 40px; max-width: 860px; margin: 0 auto; width: 100%; }
+
+  /* ── HERO ── */
+  #screen-setup .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .hero-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--warn);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 6vw, 3.8rem);
+    line-height: 1.1;
+    color: var(--paper);
+    margin-bottom: 16px;
+  }
+  .hero-subtitle {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #888;
+    letter-spacing: 1px;
+    margin-bottom: 48px;
+  }
+
+  /* ── DIVIDED MAP ── */
+  .map-bar {
+    display: flex;
+    border: 1px solid #333;
+    border-radius: var(--radius);
+    overflow: hidden;
+    height: 140px;
+    margin-bottom: 40px;
+    position: relative;
+  }
+  .map-east {
+    flex: 2.2;
+    background: var(--east-bg);
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+    border-right: 4px solid var(--wall-col);
+  }
+  .map-wall {
+    width: 64px;
+    background: #1a0000;
+    border-left: 2px solid var(--wall-col);
+    border-right: 2px solid var(--wall-col);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .map-wall-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--wall-col);
+    letter-spacing: 2px;
+    writing-mode: vertical-rl;
+    text-transform: uppercase;
+  }
+  .map-wall::before, .map-wall::after {
+    content: '⚠';
+    position: absolute;
+    font-size: 14px;
+    color: var(--wall-col);
+    opacity: .6;
+  }
+  .map-wall::before { top: 12px; }
+  .map-wall::after { bottom: 12px; }
+  .map-west {
+    flex: 1;
+    background: var(--west-bg);
+    display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px;
+    border-left: 4px solid var(--wall-col);
+  }
+  .map-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .map-label.east { color: var(--east-accent); }
+  .map-label.west { color: var(--west-accent); }
+  .map-icons { font-size: 18px; opacity: .8; }
+  .map-note { font-size: 11px; color: #666; font-family: var(--font-mono); }
+
+  /* ── SETUP FORM ── */
+  .setup-card {
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: var(--radius);
+    padding: 24px 28px;
+    margin-bottom: 12px;
+  }
+  .setup-card h3 {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: #666;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  .field-row {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+  }
+  .field-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #888;
+    min-width: 150px;
+  }
+  .field-input {
+    background: #0d0d0d;
+    border: 1px solid #333;
+    border-radius: var(--radius);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 6px 10px;
+    width: 80px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field-input:focus { border-color: var(--east-accent); }
+  .setup-info {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #666;
+    background: #0a0a0a;
+    border: 1px solid #222;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    line-height: 1.8;
+  }
+  .setup-info span { color: #aaa; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    cursor: pointer;
+    transition: all .2s;
+    text-transform: uppercase;
+  }
+  .btn-primary {
+    background: var(--east-accent);
+    border-color: var(--east-accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #6260bb; border-color: #6260bb; }
+  .btn-green {
+    background: var(--west-accent);
+    border-color: var(--west-accent);
+    color: #0f2417;
+  }
+  .btn-green:hover { background: #3d9a6a; }
+  .btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  .btn-danger:hover { background: #a02222; }
+  .btn-ghost {
+    background: transparent;
+    border-color: #333;
+    color: #888;
+  }
+  .btn-ghost:hover { border-color: #666; color: #ccc; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* ── ROLE CARDS ── */
+  #screen-roles .content { padding-top: 30px; }
+  .screen-heading {
+    font-family: var(--font-display);
+    font-size: 1.8rem;
+    color: var(--paper);
+    margin-bottom: 6px;
+  }
+  .screen-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 28px;
+  }
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .role-card {
+    background: #161616;
+    border: 1px solid #2a2a2a;
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s;
+    perspective: 600px;
+    min-height: 110px;
+    position: relative;
+  }
+  .role-card-inner {
+    position: relative;
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .4s;
+  }
+  .role-card.flipped .role-card-inner { transform: rotateY(180deg); }
+  .role-front, .role-back {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px;
+  }
+  .role-back { transform: rotateY(180deg); }
+  .role-card:not(.stasi):hover { border-color: var(--east-accent); }
+  .role-card.stasi { border-color: #3a1a1a; background: #1a0a0a; }
+  .role-card.stasi:hover { border-color: var(--danger); }
+  .role-emoji { font-size: 26px; margin-bottom: 8px; }
+  .role-name {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #aaa;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .role-card.stasi .role-name { color: #c77; }
+  .role-num {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #444;
+    margin-top: 4px;
+  }
+  .role-back-text {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #888;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .role-back-stasi {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #c77;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .tap-hint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #444;
+    text-align: center;
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+
+  /* ── FACTOR CARDS ── */
+  #screen-factors .content { padding-top: 30px; }
+  .factor-section { margin-bottom: 28px; }
+  .factor-section-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #222;
+  }
+  .factor-section-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .factor-section-title.push { color: var(--warn); }
+  .factor-section-title.pull { color: var(--east-accent); }
+  .factor-section-title.stay { color: var(--west-accent); }
+  .factor-count {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: #444;
+    background: #1a1a1a;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .factor-list { display: flex; flex-direction: column; gap: 6px; }
+  .factor-item {
+    background: #141414;
+    border: 1px solid #252525;
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #aaa;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex; align-items: flex-start; gap: 10px;
+    line-height: 1.5;
+  }
+  .factor-item:hover { border-color: #444; color: #ccc; }
+  .factor-item.sel-push { background: #1f1600; border-color: var(--warn); color: var(--warn); }
+  .factor-item.sel-pull { background: #0f0f25; border-color: var(--east-accent); color: var(--east-accent); }
+  .factor-item.sel-stay { background: #0a150f; border-color: var(--west-accent); color: var(--west-accent); }
+  .factor-check {
+    width: 14px; height: 14px; border: 1px solid #333; border-radius: 2px;
+    flex-shrink: 0; margin-top: 2px; transition: all .2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .factor-item.sel-push .factor-check,
+  .factor-item.sel-pull .factor-check,
+  .factor-item.sel-stay .factor-check { border-color: currentColor; background: currentColor; }
+  .factor-item.sel-push .factor-check::after,
+  .factor-item.sel-pull .factor-check::after,
+  .factor-item.sel-stay .factor-check::after { content:'✓'; font-size: 9px; color: #0d0d0d; }
+
+  /* ── TIMER SCREEN ── */
+  #screen-timer .content {
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 40px; text-align: center;
+  }
+  .phase-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .phase-label.planning { color: var(--east-accent); }
+  .phase-label.escape { color: var(--danger); }
+  .timer-display {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 18vw, 9rem);
+    line-height: 1;
+    margin-bottom: 10px;
+    transition: color .3s;
+    letter-spacing: 4px;
+  }
+  .timer-display.planning { color: var(--east-accent); }
+  .timer-display.escape { color: var(--danger); }
+  .timer-display.urgent { color: var(--warn); animation: flicker .5s infinite; }
+  @keyframes flicker { 0%,100%{opacity:1} 50%{opacity:.6} }
+  .timer-sub {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 40px;
+    max-width: 500px;
+    line-height: 1.7;
+  }
+  .timer-controls { display: flex; gap: 12px; margin-bottom: 40px; flex-wrap: wrap; justify-content: center; }
+  .rule-banner {
+    background: #1a0a00;
+    border: 1px solid #4a2000;
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #c87;
+    line-height: 1.8;
+    max-width: 500px;
+    width: 100%;
+    text-align: left;
+  }
+  .rule-banner strong { color: var(--warn); font-weight: 500; }
+
+  /* ── DEBRIEF ── */
+  #screen-debrief .content { padding-top: 30px; }
+  .outcome-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .outcome-card {
+    background: #161616;
+    border: 1px solid #252525;
+    border-radius: var(--radius);
+    padding: 20px 12px;
+    text-align: center;
+  }
+  .outcome-number {
+    font-family: var(--font-display);
+    font-size: 3rem;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .outcome-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #555;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .outcome-controls { display: flex; gap: 6px; justify-content: center; }
+  .count-btn {
+    background: #1a1a1a; border: 1px solid #333; border-radius: var(--radius);
+    color: #888; font-family: var(--font-mono); font-size: 14px;
+    width: 32px; height: 32px; cursor: pointer; transition: all .15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .count-btn:hover { border-color: #666; color: #ccc; }
+  .debrief-section {
+    background: #161616;
+    border: 1px solid #252525;
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .debrief-section-header {
+    padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .debrief-section-header:hover { background: #1e1e1e; }
+  .debrief-section-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #aaa;
+  }
+  .debrief-chevron {
+    color: #444;
+    font-size: 14px;
+    transition: transform .2s;
+  }
+  .debrief-section.open .debrief-chevron { transform: rotate(180deg); }
+  .debrief-questions {
+    display: none;
+    padding: 0 20px 16px;
+  }
+  .debrief-section.open .debrief-questions { display: block; }
+  .debrief-q {
+    font-size: 13px;
+    color: #888;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e1e1e;
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .debrief-q:last-child { border-bottom: none; }
+  .schumann-card {
+    background: #0a0a0a;
+    border: 1px solid #1e2e1e;
+    border-left: 3px solid var(--west-accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+  }
+  .schumann-card h4 {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    color: var(--west-accent);
+    margin-bottom: 8px;
+  }
+  .schumann-card p {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.7;
+  }
+  .essay-card {
+    background: #0d0d0d;
+    border: 1px solid #2a2a2a;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+  .essay-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .essay-q {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--paper);
+    line-height: 1.5;
+    font-style: italic;
+  }
+
+  /* ── TEACHER GUIDE ── */
+  #screen-teacher .content { padding-top: 30px; }
+  .guide-block {
+    background: #161616;
+    border: 1px solid #252525;
+    border-left: 3px solid var(--east-accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+  }
+  .guide-block h4 {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--east-accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .guide-block p, .guide-block li {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.7;
+  }
+  .guide-block ul { padding-left: 16px; }
+  .guide-block li { margin-bottom: 4px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0d0d0d; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  /* ── MOBILE ── */
+  @media (max-width: 600px) {
+    .outcome-grid { grid-template-columns: 1fr; }
+    .role-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .map-bar { height: 100px; }
+    .map-wall { width: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════ SETUP ═══════════════════════════════ -->
+<div id="screen-setup" class="screen active">
+  <div class="top-bar">
+    <span class="top-bar-title">DDR · 1961–1989</span>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="phase-dots">
+        <div class="phase-dot active" id="pd1"></div>
+        <div class="phase-dot" id="pd2"></div>
+        <div class="phase-dot" id="pd3"></div>
+        <div class="phase-dot" id="pd4"></div>
+        <div class="phase-dot" id="pd5"></div>
+      </div>
+      <button class="audio-btn" id="audio-toggle" onclick="toggleAudio()">
+        <div class="dot"></div><span id="audio-label">Music off</span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="hero">
+      <div class="hero-eyebrow">Berlin, 1961–1989</div>
+      <h1 class="hero-title">Shall We Escape<br>to the West?</h1>
+      <p class="hero-subtitle">A classroom simulation · Created by Ian Luff</p>
+    </div>
+    <div class="map-bar">
+      <div class="map-east">
+        <div class="map-label east">East Berlin</div>
+        <div class="map-icons">🧑🧑🧑🧑🧑🧑🧑🧑</div>
+        <div class="map-note">~75% of class · 🥕 carrots</div>
+      </div>
+      <div class="map-wall">
+        <div class="map-wall-label">Death Zone</div>
+      </div>
+      <div class="map-west">
+        <div class="map-label west">West Berlin</div>
+        <div class="map-icons">🍫🍟</div>
+        <div class="map-note">~25%</div>
+      </div>
+    </div>
+    <div class="setup-card">
+      <h3>Teacher setup</h3>
+      <div class="field-row">
+        <span class="field-label">Number of students</span>
+        <input class="field-input" type="number" id="student-count" value="24" min="6" max="40" oninput="updateSetupInfo()">
+      </div>
+      <div class="setup-info" id="setup-info"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="startGame()">Start game →</button>
+        <button class="btn btn-ghost" onclick="showScreen('screen-teacher')">Teacher guide</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ TEACHER GUIDE ═══════════════════════ -->
+<div id="screen-teacher" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">Teacher guide</span>
+    <button class="audio-btn" id="audio-toggle2" onclick="toggleAudio()">
+      <div class="dot"></div><span id="audio-label2">Music off</span>
+    </button>
+  </div>
+  <div class="content">
+    <button class="btn btn-ghost" style="margin-top:28px;margin-bottom:24px" onclick="showScreen('screen-setup')">← Back</button>
+    <h2 class="screen-heading" style="margin-bottom:24px">Teacher guide</h2>
+    <div class="guide-block">
+      <h4>Objectives</h4>
+      <p>Students explore the DDR (East Germany) 1961–1989. The activity challenges the idea that every citizen desperately wanted to leave. Many had complex, competing reasons to stay or go — this simulation makes that dilemma tangible.</p>
+    </div>
+    <div class="guide-block">
+      <h4>Room setup</h4>
+      <p>Clear a wide strip of desks in the middle — this is the Death Zone. East Berlin occupies ~75% of the room. West Berlin is the smallest area. The Death Zone should be as wide as possible.</p>
+    </div>
+    <div class="guide-block" style="border-left-color: var(--danger)">
+      <h4 style="color:var(--danger)">Roles</h4>
+      <ul>
+        <li><strong style="color:#ccc">East Berliners</strong> — each gets a character card + factor cards + a carrot 🥕 as rations</li>
+        <li><strong style="color:#ccc">West Berliners</strong> (~25%) — wave chocolates 🍫 and crisps at Easterners</li>
+        <li><strong style="color:#ccc">Border Guards</strong> (2 students) — patrol the Death Zone, "kill" escapers with a hand on their shoulder. Give them a visible uniform.</li>
+        <li><strong style="color:#ccc">STASI officers</strong> — hidden among East Berliners. They arrest those who reveal escape plans. Reward informers with chocolate.</li>
+      </ul>
+    </div>
+    <div class="guide-block" style="border-left-color: var(--east-accent)">
+      <h4>Phase 1 — Planning (10 min)</h4>
+      <p>Students talk, plan escapes, or gather intelligence. No running. No escapes yet. Arrested students go to a corner and write lines: "I will not escape from East Germany!"</p>
+    </div>
+    <div class="guide-block" style="border-left-color: var(--danger)">
+      <h4>Phase 2 — Escapes (10 min)</h4>
+      <p>Call "Begin." Only 2 escapers in the Death Zone at once — a 3rd is immediately caught. No running. Count successes, arrests, and those who stayed.</p>
+    </div>
+    <div class="guide-block" style="border-left-color: var(--west-accent)">
+      <h4>What to expect</h4>
+      <p>Boisterous classes may attempt up to 10 escapes. Thoughtful classes attempt fewer. The variation is itself a discussion point.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ ROLES ═══════════════════════════════ -->
+<div id="screen-roles" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">Phase 1 — Character cards</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="phase-dots">
+        <div class="phase-dot done"></div><div class="phase-dot active"></div>
+        <div class="phase-dot"></div><div class="phase-dot"></div><div class="phase-dot"></div>
+      </div>
+      <button class="audio-btn" id="audio-toggle3" onclick="toggleAudio()">
+        <div class="dot"></div><span id="audio-label3">Music off</span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <h2 class="screen-heading">Character cards</h2>
+    <p class="screen-sub">Each student flips one card — roles are secret. STASI officers: stay hidden.</p>
+    <p class="tap-hint">TAP A CARD TO REVEAL ROLE INSTRUCTIONS</p>
+    <div class="role-grid" id="role-cards"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="showScreen('screen-factors')">Next: factor cards →</button>
+      <button class="btn btn-ghost" onclick="reshuffleRoles()">Reshuffle</button>
+      <button class="btn btn-ghost" onclick="showScreen('screen-setup')">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ FACTORS ══════════════════════════════ -->
+<div id="screen-factors" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">Phase 2 — Factor cards</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="phase-dots">
+        <div class="phase-dot done"></div><div class="phase-dot done"></div>
+        <div class="phase-dot active"></div><div class="phase-dot"></div><div class="phase-dot"></div>
+      </div>
+      <button class="audio-btn" id="audio-toggle4" onclick="toggleAudio()">
+        <div class="dot"></div><span id="audio-label4">Music off</span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <h2 class="screen-heading">Factor cards</h2>
+    <p class="screen-sub">Read your factors. Tap the ones that apply to your character. Decide privately: stay or escape?</p>
+    <div id="factor-cards"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-primary" onclick="startTimerPhase()">Start planning phase →</button>
+      <button class="btn btn-ghost" onclick="showScreen('screen-roles')">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ TIMER ════════════════════════════════ -->
+<div id="screen-timer" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title" id="timer-top-label">Phase 1 — Planning</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="phase-dots">
+        <div class="phase-dot done"></div><div class="phase-dot done"></div>
+        <div class="phase-dot done"></div><div class="phase-dot active"></div><div class="phase-dot"></div>
+      </div>
+      <button class="audio-btn" id="audio-toggle5" onclick="toggleAudio()">
+        <div class="dot"></div><span id="audio-label5">Music off</span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <div class="phase-label planning" id="timer-phase-label">Planning phase</div>
+    <div class="timer-display planning" id="timer-display">10:00</div>
+    <div class="timer-sub" id="timer-sub">Students talk, plan escapes, and gather intelligence. No escapes yet — planning and arrests only.</div>
+    <div class="timer-controls">
+      <button class="btn btn-primary" id="btn-startstop" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn btn-ghost" onclick="resetCurrentTimer()">↺ Reset</button>
+      <button class="btn btn-ghost" id="btn-next-phase" onclick="advancePhase()" style="display:none">Next phase →</button>
+      <button class="btn btn-green" id="btn-end" onclick="showDebriefScreen()" style="display:none">End & debrief →</button>
+    </div>
+    <div class="rule-banner" id="rule-banner" style="display:none">
+      <strong>Rules for escape phase:</strong><br>
+      · Max 2 escapers in the death zone at once<br>
+      · Any 3rd escaper is immediately caught<br>
+      · No running — for guards or escapers<br>
+      · Arrested students go quietly to a corner
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DEBRIEF ══════════════════════════════ -->
+<div id="screen-debrief" class="screen">
+  <div class="top-bar">
+    <span class="top-bar-title">Debrief</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="phase-dots">
+        <div class="phase-dot done"></div><div class="phase-dot done"></div>
+        <div class="phase-dot done"></div><div class="phase-dot done"></div>
+        <div class="phase-dot active"></div>
+      </div>
+      <button class="audio-btn" id="audio-toggle6" onclick="toggleAudio()">
+        <div class="dot"></div><span id="audio-label6">Music off</span>
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <h2 class="screen-heading" style="margin-top:28px;margin-bottom:6px">Debrief</h2>
+    <p class="screen-sub">Tally the results, then discuss in role.</p>
+    <div class="outcome-grid">
+      <div class="outcome-card">
+        <div class="outcome-number" style="color:var(--west-accent)" id="s-escaped">0</div>
+        <div class="outcome-label">Escaped ✅</div>
+        <div class="outcome-controls">
+          <button class="count-btn" onclick="changeCount('escaped',1)">+</button>
+          <button class="count-btn" onclick="changeCount('escaped',-1)">−</button>
+        </div>
+      </div>
+      <div class="outcome-card">
+        <div class="outcome-number" style="color:var(--danger)" id="s-arrested">0</div>
+        <div class="outcome-label">Arrested 🚨</div>
+        <div class="outcome-controls">
+          <button class="count-btn" onclick="changeCount('arrested',1)">+</button>
+          <button class="count-btn" onclick="changeCount('arrested',-1)">−</button>
+        </div>
+      </div>
+      <div class="outcome-card">
+        <div class="outcome-number" style="color:var(--east-accent)" id="s-stayed">0</div>
+        <div class="outcome-label">Stayed East 🏠</div>
+        <div class="outcome-controls">
+          <button class="count-btn" onclick="changeCount('stayed',1)">+</button>
+          <button class="count-btn" onclick="changeCount('stayed',-1)">−</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="debrief-section open">
+      <div class="debrief-section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="debrief-section-title">🏃 Escapers</span>
+        <span class="debrief-chevron">▾</span>
+      </div>
+      <div class="debrief-questions">
+        <div class="debrief-q">Why did you choose to take the risk?</div>
+        <div class="debrief-q">How did you feel if successful?</div>
+        <div class="debrief-q">If you were killed, how do you think your families would have viewed your plan to escape?</div>
+        <div class="debrief-q">If arrested, would this have put you off trying again?</div>
+      </div>
+    </div>
+    <div class="debrief-section">
+      <div class="debrief-section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="debrief-section-title">🏠 Those who stayed</span>
+        <span class="debrief-chevron">▾</span>
+      </div>
+      <div class="debrief-questions">
+        <div class="debrief-q">Why did you choose to stay?</div>
+        <div class="debrief-q">Did you betray anybody? If so, why?</div>
+        <div class="debrief-q">Did you feel proud to have stayed, or slightly inferior?</div>
+        <div class="debrief-q">If you informed on somebody, what made you do it?</div>
+      </div>
+    </div>
+    <div class="debrief-section">
+      <div class="debrief-section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="debrief-section-title">🪖 Border guards</span>
+        <span class="debrief-chevron">▾</span>
+      </div>
+      <div class="debrief-questions">
+        <div class="debrief-q">Would killing the escapers worry you? Remember — you were not volunteers.</div>
+      </div>
+    </div>
+    <div class="debrief-section">
+      <div class="debrief-section-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="debrief-section-title">🕵️ STASI officers</span>
+        <span class="debrief-chevron">▾</span>
+      </div>
+      <div class="debrief-questions">
+        <div class="debrief-q">How effective were you? What made you effective or ineffective?</div>
+        <div class="debrief-q">How popular would you have been?</div>
+      </div>
+    </div>
+
+    <div class="essay-card" style="margin-top:24px">
+      <div class="essay-label">Follow-up essay question</div>
+      <div class="essay-q">"What factors might an East German citizen considering an escape to the West think about before taking a final decision?"</div>
+    </div>
+
+    <div class="schumann-card">
+      <h4>The real story: Conrad Schumann</h4>
+      <p>Conrad Schumann was the first person to escape across the barbed wire that became the Berlin Wall — and he was a DDR border guard himself. His famous leap on 15 August 1961 was photographed and became an iconic image of the Cold War. He went to work on an Audi assembly line in Bavaria, married, and said he "never felt truly free" until the Wall fell in 1989. He struggled with depression and alcoholism throughout his life, and tragically died by suicide in June 1998.</p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="resetGame()">← Start new game</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════════════════════ AUDIO ═══════════════════════════════ -->
+<!--
+  Background music uses Web Audio API to generate an atmospheric, tension-building
+  ambient soundscape (no external file needed — generative audio).
+-->
+<script>
+// ──────────────── DATA ────────────────
+const ROLES = [
+  {name:'Factory worker', emoji:'🏭'},
+  {name:'Teacher', emoji:'📚'},
+  {name:'Parent (3 young children)', emoji:'👨‍👩‍👧'},
+  {name:'Young single person', emoji:'🧑'},
+  {name:'Retired person (65)', emoji:'👴'},
+  {name:'Skilled tradesperson', emoji:'🔧'},
+  {name:'Scientist', emoji:'🔬'},
+  {name:'Newly married', emoji:'💍'},
+  {name:'STASI OFFICER', emoji:'🕵️', stasi: true},
+  {name:'Person needing hospital care', emoji:'🏥'},
+];
+const PUSH = [
+  'Shortages of luxury goods are common in the East',
+  'The waiting list for a car is at least 15 years',
+  'Eastern cars are very crude, slow, uncomfortable and smoky',
+  'Western pop music is banned in the East',
+  'People in the East are constantly watched by the STASI',
+  'Anybody upsetting the government — even slightly — goes to prison',
+  'No fashion clothes are available in the East',
+  'No free elections take place in the East',
+  'People never feel trusted in the East',
+  'Wages are very low in the East',
+];
+const PULL = [
+  'Wages are very high in the West',
+  'Skilled workers are desperately needed in the West',
+  'Material goods like cars and watches are freely available in the West',
+  'Western homes are large and well equipped',
+  'People can vote in free elections in the West',
+  'Young people can listen to any kind of pop music in the West',
+  'TV is exciting in the West',
+  'US goods are freely available in the West',
+  'Fast food is freely available in the West',
+  'A passport, 100 marks welcome money, and a home are given to anyone arriving in the West',
+];
+const STAY = [
+  'Guards on the border shoot to kill',
+  'The health system in the East is free and very good',
+  'Unemployment does not exist in the East',
+  'Basic goods are always available in the East',
+  'Crime hardly exists in the East',
+  'Any escaper will never be allowed back to see family in the East',
+  'Education in the East teaches that the West is frightening and evil',
+  'To escape alone is hard enough; bringing family over is almost impossible',
+  'Nobody is homeless in the East',
+  'Escape is so difficult and dangerous that few will risk it',
+];
+
+// ──────────────── STATE ────────────────
+let studentCount = 24;
+let timerPhase = 0; // 0=planning 1=escape
+let timerSeconds = 600;
+let timerRunning = false;
+let timerInterval = null;
+let selectedFactors = new Set();
+let outcomes = {escaped: 0, arrested: 0, stayed: 0};
+
+// ──────────────── AUDIO ────────────────
+let audioCtx = null;
+let audioNodes = [];
+let audioPlaying = false;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function buildAmbience() {
+  if (!audioCtx) return;
+  stopAudio(false);
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0, audioCtx.currentTime);
+  master.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 3);
+  master.connect(audioCtx.destination);
+
+  // Low drone
+  const drone = audioCtx.createOscillator();
+  drone.type = 'sawtooth';
+  drone.frequency.setValueAtTime(55, audioCtx.currentTime);
+  const droneFilter = audioCtx.createBiquadFilter();
+  droneFilter.type = 'lowpass';
+  droneFilter.frequency.value = 180;
+  droneFilter.Q.value = 2;
+  const droneGain = audioCtx.createGain();
+  droneGain.gain.value = 0.4;
+  drone.connect(droneFilter);
+  droneFilter.connect(droneGain);
+  droneGain.connect(master);
+  drone.start();
+  audioNodes.push(drone, droneFilter, droneGain);
+
+  // Second drone (fifth interval)
+  const drone2 = audioCtx.createOscillator();
+  drone2.type = 'sine';
+  drone2.frequency.setValueAtTime(82.5, audioCtx.currentTime);
+  const drone2Gain = audioCtx.createGain();
+  drone2Gain.gain.value = 0.2;
+  drone2.connect(drone2Gain);
+  drone2Gain.connect(master);
+  drone2.start();
+  audioNodes.push(drone2, drone2Gain);
+
+  // Slow LFO on drone pitch
+  const lfo = audioCtx.createOscillator();
+  lfo.frequency.value = 0.07;
+  const lfoGain = audioCtx.createGain();
+  lfoGain.gain.value = 2;
+  lfo.connect(lfoGain);
+  lfoGain.connect(drone.frequency);
+  lfo.start();
+  audioNodes.push(lfo, lfoGain);
+
+  // Tension pad (high minor chord)
+  [220, 261, 311, 370].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const padFilter = audioCtx.createBiquadFilter();
+    padFilter.type = 'bandpass';
+    padFilter.frequency.value = freq;
+    padFilter.Q.value = 8;
+    const padGain = audioCtx.createGain();
+    padGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    // Staggered fade in
+    padGain.gain.linearRampToValueAtTime(0.025, audioCtx.currentTime + 4 + i * 1.5);
+    osc.connect(padFilter);
+    padFilter.connect(padGain);
+    padGain.connect(master);
+    osc.start();
+    audioNodes.push(osc, padFilter, padGain);
+  });
+
+  // Slow pulsing noise (heartbeat-like)
+  const bufSize = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+  const noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'bandpass';
+  noiseFilter.frequency.value = 120;
+  noiseFilter.Q.value = 0.5;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.value = 0.04;
+  // LFO on noise gain for tension pulse
+  const noiseLfo = audioCtx.createOscillator();
+  noiseLfo.frequency.value = 0.25;
+  const noiseLfoGain = audioCtx.createGain();
+  noiseLfoGain.gain.value = 0.035;
+  noiseLfo.connect(noiseLfoGain);
+  noiseLfoGain.connect(noiseGain.gain);
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start();
+  noiseLfo.start();
+  audioNodes.push(noise, noiseFilter, noiseGain, noiseLfo, noiseLfoGain);
+
+  audioNodes.push(master);
+  window._audioMaster = master;
+}
+
+function stopAudio(fade = true) {
+  if (!audioCtx) return;
+  if (fade && window._audioMaster) {
+    window._audioMaster.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
+    setTimeout(() => { audioNodes.forEach(n => { try { n.disconnect(); } catch(e){} }); audioNodes = []; }, 1800);
+  } else {
+    audioNodes.forEach(n => { try { n.disconnect(); } catch(e){} });
+    audioNodes = [];
+  }
+}
+
+function toggleAudio() {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  audioPlaying = !audioPlaying;
+  if (audioPlaying) {
+    buildAmbience();
+  } else {
+    stopAudio(true);
+  }
+  updateAudioButtons();
+}
+
+function updateAudioButtons() {
+  document.querySelectorAll('.audio-btn').forEach(btn => {
+    btn.classList.toggle('playing', audioPlaying);
+  });
+  document.querySelectorAll('[id^="audio-label"]').forEach(el => {
+    el.textContent = audioPlaying ? 'Music on' : 'Music off';
+  });
+}
+
+// ──────────────── NAVIGATION ────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ──────────────── SETUP ────────────────
+function updateSetupInfo() {
+  const n = parseInt(document.getElementById('student-count').value) || 24;
+  studentCount = n;
+  const west = Math.round(n * 0.25);
+  const guards = 2;
+  const stasi = Math.max(1, Math.round((n - west - guards) * 0.1));
+  const east = n - west - guards;
+  document.getElementById('setup-info').innerHTML =
+    `<span>East Berliners:</span> ${east} (inc. ~${stasi} STASI)&nbsp;&nbsp;·&nbsp;&nbsp;` +
+    `<span>Border Guards:</span> 2&nbsp;&nbsp;·&nbsp;&nbsp;` +
+    `<span>West Berliners:</span> ${west}`;
+}
+updateSetupInfo();
+
+function startGame() {
+  buildRoleCards();
+  buildFactorCards();
+  showScreen('screen-roles');
+}
+
+// ──────────────── ROLES ────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildRoleCards() {
+  const n = parseInt(document.getElementById('student-count').value) || 24;
+  const deck = [];
+  while (deck.length < n) ROLES.forEach(r => { if (deck.length < n) deck.push({...r}); });
+  const cards = shuffle(deck);
+  const container = document.getElementById('role-cards');
+  container.innerHTML = '';
+  cards.forEach((r, i) => {
+    const div = document.createElement('div');
+    div.className = 'role-card' + (r.stasi ? ' stasi' : '');
+    div.innerHTML = `
+      <div class="role-card-inner">
+        <div class="role-front">
+          <div class="role-emoji">${r.emoji}</div>
+          <div class="role-name">${r.name}</div>
+          <div class="role-num">Card ${i + 1}</div>
+        </div>
+        <div class="role-back">
+          ${r.stasi
+            ? `<div class="role-back-stasi">🕵️ STASI OFFICER<br><br>Stay secret. Arrest anyone who reveals their escape plan. Inform teacher for chocolate rewards.</div>`
+            : `<div class="role-back-text">Read your factor cards. Decide quietly: stay or escape?<br><br>Don't reveal your plan unless you trust the person.</div>`
+          }
+        </div>
+      </div>`;
+    div.addEventListener('click', () => div.classList.toggle('flipped'));
+    container.appendChild(div);
+  });
+}
+
+function reshuffleRoles() { buildRoleCards(); }
+
+// ──────────────── FACTORS ────────────────
+function buildFactorCards() {
+  const container = document.getElementById('factor-cards');
+  container.innerHTML = '';
+
+  const section = (title, cls, items) => {
+    const div = document.createElement('div');
+    div.className = 'factor-section';
+    div.innerHTML = `
+      <div class="factor-section-header">
+        <span class="factor-section-title ${cls}">${title}</span>
+        <span class="factor-count">${items.length} factors</span>
+      </div>
+      <div class="factor-list"></div>`;
+    const list = div.querySelector('.factor-list');
+    items.forEach(txt => {
+      const item = document.createElement('div');
+      item.className = 'factor-item';
+      item.innerHTML = `<div class="factor-check"></div><span>${txt}</span>`;
+      item.addEventListener('click', () => {
+        if (selectedFactors.has(txt)) {
+          selectedFactors.delete(txt);
+          item.className = 'factor-item';
+        } else {
+          selectedFactors.add(txt);
+          item.className = `factor-item sel-${cls}`;
+        }
+      });
+      list.appendChild(item);
+    });
+    container.appendChild(div);
+  };
+
+  section('Push factors — reasons to leave', 'push', PUSH);
+  section('Pull factors — attractions of the West', 'pull', PULL);
+  section('Stay factors — reasons to remain', 'stay', STAY);
+}
+
+// ──────────────── TIMER ────────────────
+function startTimerPhase() {
+  timerPhase = 0;
+  timerSeconds = 600;
+  timerRunning = false;
+  if (timerInterval) clearInterval(timerInterval);
+  updateTimerUI();
+  showScreen('screen-timer');
+}
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function updateTimerUI() {
+  const display = document.getElementById('timer-display');
+  const label = document.getElementById('timer-phase-label');
+  const sub = document.getElementById('timer-sub');
+  const topLabel = document.getElementById('timer-top-label');
+  const ruleBanner = document.getElementById('rule-banner');
+  const btnNext = document.getElementById('btn-next-phase');
+  const btnEnd = document.getElementById('btn-end');
+
+  display.textContent = fmt(timerSeconds);
+
+  if (timerPhase === 0) {
+    display.className = 'timer-display planning';
+    label.textContent = 'Planning phase';
+    label.className = 'phase-label planning';
+    topLabel.textContent = 'Phase 1 — Planning';
+    sub.textContent = 'Students talk, plan escapes, and gather intelligence. No escapes yet — planning and possible arrests only.';
+    ruleBanner.style.display = 'none';
+    btnNext.style.display = 'inline-block';
+    btnEnd.style.display = 'none';
+  } else {
+    display.className = timerSeconds <= 60 ? 'timer-display urgent' : 'timer-display escape';
+    label.textContent = 'Escape phase — "Begin!"';
+    label.className = 'phase-label escape';
+    topLabel.textContent = 'Phase 2 — Escapes!';
+    sub.textContent = 'Escapes can now be attempted. Max 2 in the Death Zone at once.';
+    ruleBanner.style.display = 'block';
+    btnNext.style.display = 'none';
+    btnEnd.style.display = 'inline-block';
+  }
+}
+
+function toggleTimer() {
+  timerRunning = !timerRunning;
+  const btn = document.getElementById('btn-startstop');
+  if (timerRunning) {
+    btn.textContent = '⏸ Pause';
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      const display = document.getElementById('timer-display');
+      if (display) {
+        display.textContent = fmt(timerSeconds);
+        if (timerPhase === 1 && timerSeconds <= 60) display.className = 'timer-display urgent';
+      }
+      if (timerSeconds <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        if (btn) btn.textContent = '▶ Start';
+        if (timerPhase === 0) advancePhase();
+        else showDebriefScreen();
+      }
+    }, 1000);
+  } else {
+    clearInterval(timerInterval);
+    btn.textContent = '▶ Resume';
+  }
+}
+
+function resetCurrentTimer() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerSeconds = 600;
+  const btn = document.getElementById('btn-startstop');
+  if (btn) btn.textContent = '▶ Start';
+  updateTimerUI();
+}
+
+function advancePhase() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerPhase = 1;
+  timerSeconds = 600;
+  const btn = document.getElementById('btn-startstop');
+  if (btn) btn.textContent = '▶ Start';
+  updateTimerUI();
+}
+
+// ──────────────── DEBRIEF ────────────────
+function showDebriefScreen() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  const n = parseInt(document.getElementById('student-count').value) || 24;
+  const west = Math.round(n * 0.25), guards = 2, east = n - west - guards;
+  outcomes = {escaped: 0, arrested: 0, stayed: east};
+  updateDebriefStats();
+  showScreen('screen-debrief');
+}
+
+function changeCount(key, d) {
+  outcomes[key] = Math.max(0, outcomes[key] + d);
+  const n = parseInt(document.getElementById('student-count').value) || 24;
+  const west = Math.round(n * 0.25), guards = 2, east = n - west - guards;
+  // Keep stayed auto-calculated
+  outcomes.stayed = Math.max(0, east - outcomes.escaped - outcomes.arrested);
+  updateDebriefStats();
+}
+
+function updateDebriefStats() {
+  document.getElementById('s-escaped').textContent = outcomes.escaped;
+  document.getElementById('s-arrested').textContent = outcomes.arrested;
+  document.getElementById('s-stayed').textContent = outcomes.stayed;
+}
+
+function resetGame() {
+  timerRunning = false;
+  clearInterval(timerInterval);
+  timerPhase = 0; timerSeconds = 600;
+  outcomes = {escaped:0, arrested:0, stayed:0};
+  selectedFactors = new Set();
+  updateSetupInfo();
+  showScreen('screen-setup');
+}
+</script>
+</body>
+</html>
